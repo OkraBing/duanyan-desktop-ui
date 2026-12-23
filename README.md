@@ -1,0 +1,42 @@
+# duanyan 桌面版 UI 优化
+
+端砚生命科学桌面端的界面重做版本，基于 [duanyan-life-science-desktop](https://github.com/qyr89yp8wf-create/duanyan-life-science-desktop) 的 `mvp` 分支。
+
+**[在线预览](https://okrabing.github.io/duanyan-preview/)**：不用安装，直接在浏览器里看。登录是演示，数据都是示例。
+
+## 改了什么
+
+- **视觉**：海军蓝配蓝绿，浅色磨砂玻璃；登录页和首页用点阵演绎双螺旋和细胞。
+- **对话**：执行过程是纯文字；图片、PDF、表格以文件卡片出现，点开在右侧预览，PDF 可以翻页和缩放。
+- **序列组件**：整体评分、逐位解读、变异对照、续写结果、氨基酸与三维结构。
+- **交互**：标题和筛选固定，只有内容滚动；切换选项时控件尺寸不变。
+
+新样式在 `desktop/v3.css`，设计变量在 `design/v3/tokens.json`，每一轮走查记录在 [review-log.md](design/v3/review-log.md)。
+
+## 运行
+
+需要 Node.js 24。
+
+```bash
+npm ci
+node node_modules/electron/install.js
+npm start
+```
+
+`npm test` 运行自动检查，`npm run pack -- --mac --arm64` 打安装包（Windows 用 `--win --x64`）。
+
+下面是原项目的说明。其中的客户端下载链接指向改版前的版本。
+
+---
+
+## 原项目：端砚生命科学 Desktop MVP v1.0
+
+**[开始这里](开始这里.md)** · [下载 Windows 与 Mac 客户端](https://github.com/qyr89yp8wf-create/duanyan-life-science-desktop/releases/tag/desktop-mvp-v1.0) · [版本说明](RELEASE.md)
+
+评审请从「开始这里」进入，按 M01–M24 核对产品需求、设计规范、DSH 还原资料和验收记录。下载源码后请完整解压，保留目录结构。
+
+### 跨平台开发
+
+使用 Node.js 24，在仓库根目录依次运行 `npm ci`、`node node_modules/electron/install.js` 和 `npm start`。运行 `npm test` 验证本地项目、技能、文件引用及重启恢复。浏览器走查还需要 Chrome，详见 [DSH 开发与验收](docs/DSH开发与验收.md)。
+
+Windows 运行 `npm run pack -- --win --x64`。macOS 运行 `npm run pack -- --mac --arm64` 或 `npm run pack -- --mac --x64`。输出位于 release 目录。原生 Windows 宿主另用 desktop/build.ps1 构建。
