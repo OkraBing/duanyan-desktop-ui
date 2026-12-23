@@ -26,7 +26,7 @@ const threadHead='/* Shared, non-modal output workspace for research conversatio
 const modules=(...names)=>names.map(name=>read('desktop/'+name+'.js')).join('\n')+'\n';
 // 序列组件放在 MVP 作用域里，那里才有示例会话和血红蛋白坐标；文件卡片两边都要用，放在外面。
 const blockEnd=src.slice(src.lastIndexOf('}',src.indexOf(threadHead)),src.indexOf(threadHead));
-replace(blockEnd+threadHead,modules('seq-data','seq-structure','seq-view')+'}\n'+modules('pdf-view','artifacts')+threadHead);
+replace(blockEnd+threadHead,modules('seq-data','seq-structure','seq-view','data-flow')+'}\n'+modules('pdf-view','artifacts')+threadHead);
 replace('aria-label="上传文件" title="上传文件"','aria-label="添加文件或引用" title="添加文件或引用"');
 replace('上传文件</span><span class="sb">从这台电脑选','添加本地文件</span><span class="sb">从这台电脑选');
 replace('data-go="__mat"','data-go="__project"><span class="ck"></span><span><span class="nm">从本地项目引用</span><span class="sb">浏览当前项目关联的文件夹</span></span></button><button class="menu-i is-go" type="button" data-go="__mat"');
@@ -63,7 +63,7 @@ replace('/* APP_FEEDBACK */',glyphs.svg('chat',18).replace('</svg>','<path d="M1
 replace('/* CONNECTOR_TRASH */',glyphs.svg('trash',16));
 replace('/* CONNECTOR_PLUS */',glyphs.svg('plus',16));
 
-if(!process.argv.includes('--webview'))src=src.replace('2.0.7</span>　Windows x64','MVP 1.0</span>　Desktop');
+if(!process.argv.includes('--webview'))src=src.replace('2.0.7</span>　Windows x64','MVP 1.1</span>　Desktop');
 fs.writeFileSync('dist/www/index.html',glyphs.compile(src));
 for(const f of ['desktop.css','workspace.css','home.css','3Dmol-min.js'])fs.copyFileSync('desktop/'+f,'dist/www/'+f);
 fs.appendFileSync('dist/www/home.css','\n'+read('desktop/details.css')+'\n'+glyphs.writeStyles()+'\n'+read('desktop/files.css')+'\n'+read('desktop/skills.css')+'\n'+read('desktop/services.css'));

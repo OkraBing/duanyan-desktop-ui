@@ -103,6 +103,7 @@ function watchExecute(p,trigger,at=Date.now()){
 CARD.watchResult=c=>{const r=getRun(c.run);return r?'<section class="rw-panel rw-run-card watch-chat-card"><header><strong>'+esc(r.artifact.file)+'</strong>'+tag(r.state)+'</header>'+hint(r.trigger+' · '+stamp(r.at))+'<footer class="rw-actions">'+btn('阅读报告','run',r.id,'link')+btn('下载','download',r.id,'link')+'</footer></section>':'';};
 function seedWatch(){
   const session=SESSIONS.find(item=>item.id===watchSession);
+  if(runState.removedPlans?.includes(watchId))return;
   if(runState.watchSeeded&&session&&CONV[watchSession]?.some(m=>m.role==='ai'&&m.cards?.some(c=>c.t==='watchCard')))return;
   const previous=CONV[watchSession]||[];
   const p=runState.plans[watchId]??={id:watchId,researchSchedule:true,name:'肿瘤免疫微环境文献周报',content:literatureBrief,scope:watchScope,session:watchSession,period:'weekly',weekday:1,time:'09:00',zone:'Asia/Shanghai',enabled:true};
@@ -116,7 +117,7 @@ function seedWatch(){
   seeded.push(...previous.filter(m=>(m.text?.trim()||m.cards?.length)&&!seeded.some(item=>item.role===m.role&&item.text===m.text)));
   runState.watchSeeded=true;keepNow();save();
 }
-CARD.watchCard=c=>{const p=getPlan(c.plan);return p?'<section class="rw-panel rw-run-card watch-chat-card"><header><strong>'+esc(p.name)+'</strong>'+tag(p.enabled?'已启用':'已暂停')+'</header>'+hint(stPlan(p)+' · 北京时间')+'<footer class="rw-actions">'+btn('查看定时任务','watchOpen',p.id,'link')+(c.run?btn('首期周报','run',c.run,'link'):'')+'</footer></section>':'';};
+CARD.watchCard=c=>{const p=getPlan(c.plan);return p?'<section class="rw-panel rw-run-card watch-chat-card"><header><strong>'+esc(p.name)+'</strong>'+tag(p.enabled?'已启用':'已暂停')+'</header>'+hint(stPlan(p)+' · 北京时间')+'<footer class="rw-actions">'+btn('查看定时任务','watchOpen',p.id,'link')+(c.run?btn('首期周报','run',c.run,'link'):'')+'</footer></section>':hint('这项定时任务已删除。');};
 seedWatch();
 const watchStartup=Date.now();
 for(const plan of watchPlans()){
@@ -155,10 +156,12 @@ function watchListContent(){
   const query=ui.query.trim().toLowerCase();
   const plans=watchPlans().filter(p=>statusMatches(p.enabled?'已启用':'已暂停')&&
     (p.name+' '+p.id+' '+p.scope).toLowerCase().includes(query));
-  return planCards(plans,query||ui.statuses.length?'没有符合条件的定时任务。':'暂无定时任务。')+
+  if(!plans.length)return '<div class="is-empty-result">'+(query||ui.statuses.length?hint('没有匹配的定时任务。')+btn('清除筛选','clearTaskFilter','','link'):hint('暂无定时任务。')+btn('新建定时任务','watchEdit','','primary'))+'</div>';
+  return planCards(plans)+
     hint('定时任务仅在应用运行时执行。关闭期间错过的任务，重新打开后不会补跑。');
 }
 actions.watchOpen=id=>{ui.watchId=id;remember();go('watchdetail');};
+actions.clearTaskFilter=()=>{ui.query='';ui.statuses=[];ui.status='全部';remember();render();document.querySelector('[data-rw-query]')?.focus();};
 actions.watchList=()=>changeTab('定时任务');
 actions.watchEdit=id=>{
   const p=runState.plans[id]||{name:'',scope:'',content:'',weekday:1,time:'09:00',period:'weekly'};
@@ -195,6 +198,8 @@ actions.watchEdit=id=>{
     field('重复','<select name="period">'+[['daily','每天'],['weekly','每周']].map(([v,n])=>'<option value="'+v+'" '+(p.period===v?'selected':'')+'>'+n+'</option>').join('')+'</select>')+
     field('每周执行日','<select name="weekday">'+Array.from('日一二三四五六',(n,i)=>'<option value="'+i+'" '+(i==p.weekday?'selected':'')+'>星期'+n+'</option>').join('')+'</select>')+
     field('北京时间','<input required type="time" name="time" value="'+esc(p.time)+'">'),'保存',v=>{
+      // 对话还叫原来的任务名时，跟着一起改；用户自己改过名的不动。
+      const thread=SESSIONS.find(s=>s.id===p.session);if(thread?.title===p.name)thread.title=v.name;
       const item=Object.assign(p,{...v,id:id||uid('PLAN'),researchSchedule:true,session:p.session||'',enabled:p.enabled??true,zone:'Asia/Shanghai'});
       item.next=stNext(item);runState.plans[item.id]=item;save();actions.watchOpen(item.id);
     });
@@ -203,16 +208,24 @@ actions.watchEdit=id=>{
   period.addEventListener('change',syncDay);syncDay();
 };
 actions.watchToggle=id=>{const p=runState.plans[id];p.enabled=!p.enabled;if(p.enabled)p.next=stNext(p);save();render();};
+// 删除计划只停掉以后的执行；已经生成的报告和对话都保留。
+actions.watchRemove=id=>{
+  const p=runState.plans[id];if(!p)return;
+  confirmRemoval('删除定时任务「'+p.name+'」？以后不再执行，已生成的 '+watchRuns(p).length+' 份报告和来源对话会保留。',()=>{
+    delete runState.plans[id];(runState.removedPlans||=[]).push(id);
+    save();changeTab('定时任务');toast('已删除定时任务');
+  });
+};
 actions.watchNow=id=>showRun(watchExecute(runState.plans[id],'手动运行').id);
 V.watchdetail=()=>{
-  const p=runState.plans[ui.watchId]||watchPlans()[0];
-  if(!p)return page(btn('返回定时任务','watchList'));
+  const p=runState.plans[ui.watchId];
+  if(!p)return page(detailHeader(btn('← 返回定时任务','watchList','','back'),'定时任务已删除',''));
   const records=watchRuns(p);
-  const actions=btn('编辑','watchEdit',p.id)+btn(p.enabled?'暂停计划':'恢复计划','watchToggle',p.id)+btn('立即运行','watchNow',p.id,'primary');
+  const actions=btn('删除','watchRemove',p.id,'is-danger')+btn('编辑','watchEdit',p.id)+btn(p.enabled?'暂停计划':'恢复计划','watchToggle',p.id)+btn('立即运行','watchNow',p.id,'primary');
   return page(detailHeader(btn('← 返回定时任务','watchList','','back'),p.name,'定时任务',actions,tag(p.enabled?'已启用':'已暂停'))+
     '<section class="detail-summary detail-columns"><div><h2>研究任务</h2><p>'+esc(p.scope)+'</p>'+
     '<details class="watch-instructions"><summary>完整执行指令</summary><p>'+esc(p.content)+'</p></details>'+
-    (p.session?btn('来源对话','thread',p.session,'link'):'')+'</div>'+
+    (liveThread(p.session)?btn('来源对话','thread',p.session,'link'):'')+'</div>'+
     '<div><h2>执行计划</h2><dl><dt>执行周期</dt><dd>'+esc(stPlan(p))+' · 北京时间</dd><dt>下次执行</dt><dd>'+esc(watchClock(p))+'</dd>'+
     (p.until?'<dt>有效至</dt><dd>'+esc(p.until)+'</dd>':'')+'</dl></div></section>'+
     '<section><header class="rd-heading"><h2>'+rhIcon('book')+'执行记录 <small>'+records.length+'</small></h2></header>'+
@@ -221,7 +234,7 @@ V.watchdetail=()=>{
 const regularReview=V.runview;
 V.runview=()=>{
   const r=getRun(ui.run);if(!r?.watchReport)return regularReview();
-  return page(detailHeader(btn('← 返回定时任务详情','watchOpen',r.plan,'back'),r.name,stamp(r.at)+' · '+r.trigger,btn('下载 Markdown','download',r.id))+
+  return page(detailHeader((runState.plans[r.plan]?btn('← 返回定时任务详情','watchOpen',r.plan,'back'):btn('← 返回定时任务','watchList','','back')),r.name,stamp(r.at)+' · '+r.trigger,btn('下载 Markdown','download',r.id))+
     '<article class="rw-panel watch-report">'+r.watchReport.map(([h,t])=>'<section><h2>'+esc(h)+'</h2><p>'+esc(t).replace('https://pubmed.ncbi.nlm.nih.gov/34450029/','<a href="https://pubmed.ncbi.nlm.nih.gov/34450029/" target="_blank" rel="noopener">PubMed 原文条目 ↗</a>')+'</p></section>').join('')+'</article>');
 };
 const deskPages={plans:0,active:0,exceptions:0};

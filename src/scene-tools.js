@@ -95,7 +95,6 @@ function scenePicker(){
     (chips?'<span class="rw-chosen-tools">'+chips+'</span>':'');
 }
 function installScenePicker(){
-  let timer;
   function open(button,focus){
     const panel=button.nextElementSibling;
     if(!panel.matches(':popover-open'))panel.showPopover();
@@ -112,21 +111,9 @@ function installScenePicker(){
       if(current&&panel.querySelector('.skill-options'))current.scrollIntoView({block:'nearest'});
     }
   }
-  document.addEventListener('pointerover',e=>{
-    if(e.pointerType==='touch'||!e.target.closest('.rw-picker'))return;
-    clearTimeout(timer);
-    const button=e.target.closest('.rw-picker-toggle');
-    if(button&&!button.closest('.rw-home'))open(button,false);
-  });
-  document.addEventListener('pointerout',e=>{
-    const picker=e.target.closest('.rw-picker');
-    if(!picker||picker.contains(e.relatedTarget))return;
-    const panel=picker.querySelector('[popover]');
-    timer=setTimeout(()=>{if(panel.matches(':popover-open')&&!panel.contains(document.activeElement))panel.hidePopover();},220);
-  });
   document.addEventListener('click',e=>{
     const button=e.target.closest('.rw-picker-toggle');
-    if(button){const panel=button.nextElementSibling;if(button.closest('.rw-home')&&panel.matches(':popover-open'))panel.hidePopover();else open(button,e.detail===0)}
+    if(button){const panel=button.nextElementSibling;if(panel.matches(':popover-open'))panel.hidePopover();else open(button,e.detail===0)}
   });
   function dismissOutside(e){
     if(!e.target.closest?.('.rw-picker'))document.querySelector('#rw-tool-choices:popover-open')?.hidePopover();
@@ -269,7 +256,7 @@ window.exampleProcess=function(message,thread){
         ];
         op={kind:last?'文件修改':'终端执行',title:last?'plots/umap.py':n,code:scripts[i].join('\n'),diff:last,exit:last?null:0,output:['10x_pbmc68k_reduced.h5ad','(700, 765)','(700, 2)','10 700','已更新 plots/umap.py · +5 −1'][i]};
       }else if(last&&i>0){
-        const summary=String(message.text||desc||n).split('\n').filter(Boolean);
+        const summary=String(message.text||desc||n).split('\n').filter(Boolean).flatMap(x=>['',x]);
         const patch=['--- a/'+file,'+++ b/'+file,'@@ -1,2 +1,'+(summary.length+1)+' @@',' # '+example.title,'-状态：整理中',...summary.map(x=>'+'+x)].join('\n');
         op={kind:'文件修改',title:file,code:patch,output:'已更新 '+file+' · +'+summary.length+' −1',diff:true};
       }else{

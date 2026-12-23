@@ -4,6 +4,8 @@
 
 **[在线预览](https://okrabing.github.io/duanyan-preview/)**：不用安装，直接在浏览器里看。登录是演示，数据都是示例。
 
+**[下载安装包](https://github.com/OkraBing/duanyan-desktop-ui/releases)**：Windows 和 Mac，更新内容见[版本说明](RELEASE.md)。
+
 ## 改了什么
 
 - **视觉**：海军蓝配蓝绿，浅色磨砂玻璃；登录页和首页用点阵演绎双螺旋和细胞。
