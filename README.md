@@ -4,16 +4,16 @@
 
 **[在线预览](https://okrabing.github.io/duanyan-preview/)**：不用安装，直接在浏览器里看。登录是演示，数据都是示例。
 
-**[下载安装包](https://github.com/OkraBing/duanyan-desktop-ui/releases)**：Windows 和 Mac，更新内容见[版本说明](RELEASE.md)。
+**[下载页](https://okrabing.github.io/duanyan-desktop-ui/)**：介绍和 Windows、Mac 安装包。更新内容见[版本说明](RELEASE.md)，历史版本在 [Releases](https://github.com/OkraBing/duanyan-desktop-ui/releases)。
 
 ## 改了什么
 
 - **视觉**：海军蓝配蓝绿，浅色磨砂玻璃；登录页和首页用点阵演绎双螺旋和细胞。
-- **对话**：执行过程是纯文字；图片、PDF、表格以文件卡片出现，点开在右侧预览，PDF 可以翻页和缩放。
+- **对话**：执行过程是纯文字；图片、PDF、表格以文件卡片出现，点开在右侧预览，PDF 可以翻页和缩放。回答分步出现，可以停止、重新生成和重新编辑；上传的 CSV、TSV、TXT 会真正读取和检查。
 - **序列组件**：整体评分、逐位解读、变异对照、续写结果、氨基酸与三维结构。
 - **交互**：标题和筛选固定，只有内容滚动；切换选项时控件尺寸不变。
 
-新样式在 `desktop/v3.css`，设计变量在 `design/v3/tokens.json`，每一轮走查记录在 [review-log.md](design/v3/review-log.md)。
+新样式在 `desktop/v3.css`，设计变量在 `design/v3/tokens.json`，走查记录在 [review-log.md](design/v3/review-log.md) 和 [v1.2 的 20 轮审查](docs/Tricky审查_v1.2_20261224.md)，下载页源文件在 `design/landing/`。
 
 ## 运行
 
