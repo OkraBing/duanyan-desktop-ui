@@ -2,7 +2,7 @@
 
 端砚生命科学桌面端的界面重做版本，基于 [duanyan-life-science-desktop](https://github.com/qyr89yp8wf-create/duanyan-life-science-desktop) 的 `mvp` 分支。
 
-**[在线预览](https://okrabing.github.io/duanyan-preview/)**：不用安装，直接在浏览器里看。登录是演示，数据都是示例。
+**[在线预览](https://okrabing.github.io/duanyan-preview/)**：不用安装，直接在浏览器里使用。登录暂未连接账号服务，研究示例使用预置数据。
 
 **[下载页](https://okrabing.github.io/duanyan-desktop-ui/)**：介绍和 Windows、Mac 安装包。更新内容见[版本说明](RELEASE.md)，历史版本在 [Releases](https://github.com/OkraBing/duanyan-desktop-ui/releases)。
 
