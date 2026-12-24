@@ -1,7 +1,7 @@
 {
   "name": "duanyan-desktop-mvp",
   "productName": "Duanyan",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "端砚生命科学桌面版",
   "private": true,
   "main": "electron/main.cjs",
@@ -9,6 +9,7 @@
     "build": "node desktop/build.cjs",
     "start": "npm run build && electron .",
     "test": "npm run build && node --test test/*.test.cjs && node test/smoke.cjs",
+    "test:ui": "npm run build && node test/ui/flows.cjs && node test/ui/audit.cjs",
     "pack": "npm run build && electron-builder --publish never"
   },
   "devDependencies": {
@@ -35,7 +36,7 @@
         ]
       }
     ],
-    "artifactName": "Duanyan-v1.4.0-${os}-${arch}.${ext}",
+    "artifactName": "Duanyan-v1.5.0-${os}-${arch}.${ext}",
     "mac": {
       "target": [
         "dmg",
