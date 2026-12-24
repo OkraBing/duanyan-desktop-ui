@@ -18,6 +18,8 @@
    remove:id=>objectRequest('readwrite',store=>store.delete(id))
  };
  const authKey='desktop_login_v1',loginPage='https://okrabing.github.io/duanyan-desktop-ui/#login';
+ const legalLinks='<a href="https://sso.openxlab.org.cn/protocol/service" target="_blank" rel="noopener">《用户协议》</a>和<a href="https://sso.openxlab.org.cn/protocol/privacy" target="_blank" rel="noopener">《隐私政策》</a>';
+ window.legalLinks=()=>legalLinks;
  let returned=()=>{};
  window.desktopAPI?.onLogin?.(()=>returned());
  function signIn(){
@@ -32,11 +34,11 @@
    const arrow=icon('M4 12h16m-7-7 7 7-7 7');
    const shield=icon('M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z M9 12l2 2 4-5');
    dialog.append(cellField('login'));
-   dialog.insertAdjacentHTML('beforeend','<main tabindex="-1" autofocus></main><footer>Desktop<span>v1.3.0</span></footer>');
+   dialog.insertAdjacentHTML('beforeend','<main tabindex="-1" autofocus></main><footer>Desktop<span>v1.4.0</span></footer>');
    const main=dialog.querySelector('main');
    const head='<div class="login-logo">'+mark+'<strong>端砚</strong><span>生命科学</span></div>';
    function start(){
-     main.innerHTML=head+'<h1 class="login-slogan">探索生命科学新知</h1><button class="primary">'+shield+'去网页端登录'+arrow+'</button>';
+     main.innerHTML=head+'<h1 class="login-slogan">探索生命科学新知</h1><button class="primary">'+shield+'去网页端登录'+arrow+'</button><p class="login-legal">登录即表示你已阅读并同意'+legalLinks+'</p>';
      main.querySelector('button').onclick=authorize;
      main.focus({preventScroll:true});
    }
