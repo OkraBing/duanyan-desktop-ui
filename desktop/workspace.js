@@ -20,7 +20,7 @@ feedback.type='button';feedback.className='rail-action app-feedback';
 feedback.setAttribute('aria-label','提交反馈');feedback.dataset.tooltip='提交反馈';
 feedback.setAttribute('aria-haspopup','dialog');
 feedback.innerHTML='/* APP_FEEDBACK */';
-feedback.onclick=()=>openFeedbackForm(feedback,{scope:'application',route:S.route,version:'1.2.1'});
+feedback.onclick=()=>openFeedbackForm(feedback,{scope:'application',route:S.route,version:'1.3.0'});
 side.querySelector('.acct-row').append(feedback);
 const skip=document.querySelector('.skip-link');
 if(skip){side.before(skip);skip.addEventListener('click',e=>{e.preventDefault();const target=document.querySelector('#ask')||document.querySelector('#view');if(!target.matches('textarea,input'))target.tabIndex=-1;target.focus()})}
@@ -55,6 +55,8 @@ composer=function(){
  const t=document.createElement('template');t.innerHTML=markup;
  const q=s=>t.content.querySelector(s),bar=q('.ask-bar'),strip=q('.desk-strip');
  if(!bar||!strip)return markup;
+ // 项目决定这次对话归在哪里，放在输入区上方；底部只留附件、工具、模型和发送。
+ q('.ask-b').prepend(strip);
  const tools=q('.rw-picker-toggle');
  if(tools&&!convOf().length){
   tools.title='选择工具';
@@ -70,7 +72,6 @@ composer=function(){
   attach.innerHTML=clipIcon;
   attach.title=attach.ariaLabel='添加文件';
   attach.setAttribute('aria-haspopup','menu');
-  bar.insertBefore(strip,attach);
  }
  const send=q('[data-act=chatsend]');
  if(send){
@@ -375,17 +376,52 @@ matchMedia('(min-width:861px)').addEventListener('change',()=>requestAnimationFr
 document.addEventListener('click',e=>{
  if(e.target.closest('.side-toggle')){auto=false;manualWidth=innerWidth;requestAnimationFrame(fit)}
 },true);
-// 执行过程：一行标题加纯文本步骤，只展示，不带文件入口；文件在回答下方的卡片里。
+// 执行过程：一行标题加纯文本步骤，只展示，不带文件入口；文件从回答下方的「产出文件」打开。
 const cotIcon=(cls,path)=>'<svg class="'+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
 const cotState=(steps,running)=>running?cotIcon('cot-ok is-run','<path d="M12 3a9 9 0 1 0 9 9"/>'):
  steps.some(x=>x.st==='err')?cotIcon('cot-ok is-err','<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5m0 3.4v.1"/>'):
  cotIcon('cot-ok','<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.7L16 9.6"/>');
+// 执行过程的七类步骤。类别只做标注，不配图标。
+const stepKinds={think:'思考',ctx:'读取',search:'检索',tool:'工具',skill:'工具',calc:'脚本',exec:'脚本',out:'写入',check:'确认'};
+// 没有脚本的计算是插件算的，不标成「脚本」。
+const stepKind=x=>x.t||(/^自检/.test(x.n||'')?'确认':/^(calc|exec)$/.test(x.k)?(x.det&&!x.det.code&&!x.code?'工具':'脚本'):stepKinds[x.k]||'');
+// 每行都是「名称  值」的记录排成两列；其余内容（代码、表格、整段文字）按原样等宽显示。
+const recordRows=text=>{const rows=text.split('\n').map(l=>l.match(/^(\S(?:.*?\S)?) {2,}(.+)$/));return rows.every(m=>m&&!/ {2,}/.test(m[2]))?rows.map(m=>[m[1],m[2]]):null;};
+const copyGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></svg>';
+// 一步一行：名称、说明，右边一个小字写它属于哪一类。有记录可看的步骤才能展开。
+cotRow=function(x){
+ if(Array.isArray(x))x={n:x[0],d:x[1]};
+ const io=(x.io||[]).filter(p=>p&&p[1]!=null&&p[1]!=='').map(p=>p[0]+' '+p[1]).join(' · ');
+ const state=x.st==='err'?'失败':x.st==='skip'?'跳过':'';
+ const d=x.det||{};
+ // 收起时只写一句话，数值和条件在展开后看，不写两遍。
+ const detail=(x.det?x.d||io:[x.d,io].filter(Boolean).join(' ')).replace(/。$/,'');
+ const blocks=[['思考',d.think],['参数',d.args],['脚本',d.code],['输出',d.out],['报错',d.err],['改动',d.diff]].filter(p=>p[1]);
+ const label=stepKind(x);
+ const cls=x.st==='err'?' is-err':x.st==='skip'?' is-skip':'';
+ const head='<span class="cot-n">'+esc(x.n)+'</span>'+(state?'<span class="cot-st">'+state+'</span>':'')+
+  (detail?'<span class="cot-d">'+esc(detail)+'</span>':'')+(label?'<span class="cot-k">'+label+'</span>':'');
+ if(!blocks.length)return '<div class="cot-s'+cls+'"><span class="cot-rw">'+head+'</span></div>';
+ return '<div class="cot-s is-fold'+cls+(x.open?' is-on':'')+'"><button class="cot-rw cot-r" type="button" data-step-open aria-expanded="'+!!x.open+'">'+
+  cotIcon('cot-car2','<path d="m9 6 6 6-6 6"/>')+head+'</button><div class="cot-x"><div class="cot-xb">'+
+  blocks.map(([name,text])=>{
+   const body=String(text).replace(/\n+$/,'');
+   const rows=/^(参数|输出)$/.test(name)&&recordRows(body);
+   if(rows)return '<section class="cot-blk"><h4>'+name+'</h4><dl class="cot-kv">'+rows.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></section>';
+   if(name==='思考')return '<section class="cot-blk"><h4>思考</h4><p class="cot-note">'+esc(body)+'</p></section>';
+   const shown=name==='脚本'&&window.hiCode?window.hiCode(body,/^\s*(pip|npm|cd|ls|cat|grep|python)\s/.test(body)?'sh':'py'):esc(body);
+   return '<section class="cot-blk"><h4>'+name+'</h4><div class="cot-pre"><pre>'+shown+'</pre>'+
+   '<button type="button" class="cot-copy" data-step-copy aria-label="复制'+name+'">'+copyGlyph+'</button></div></section>';}).join('')+
+  '</div></div></div>';
+};
 CARD.cot=c=>{
+ // 只有「成稿」两个字、没有内容的收尾步骤不列出来。
+ const shown=c.steps.filter(x=>Array.isArray(x)||x.d||x.det||x.io||x.n!=='成稿');
  return '<div class="cot'+(c.open?' is-open':'')+'"><button class="cot-t" type="button" data-act="cottoggle" data-id="'+c.id+'" aria-expanded="'+!!c.open+'">'+
   cotIcon('cot-car','<path d="m9 6 6 6-6 6"/>')+cotState(c.steps,c.running)+
-  '<span class="cot-h">执行过程</span><span class="cot-sum">'+c.steps.length+' 步</span>'+
+  '<span class="cot-h">执行过程</span><span class="cot-sum">'+shown.length+' 步</span>'+
   '</button>'+
-  '<div class="cot-fold"><div class="cot-b">'+c.steps.map(cotRow).join('')+'</div></div></div>';
+  '<div class="cot-fold"><div class="cot-b">'+shown.map(cotRow).join('')+'</div></div></div>';
 };
 const view=document.getElementById('view');
 // 按钮自己绑了点击事件，所以在捕获阶段先接管。
@@ -398,6 +434,24 @@ view.addEventListener('click',event=>{
   card.open=!card.open;
   toggle.setAttribute('aria-expanded',String(card.open));toggle.closest('.cot').classList.toggle('is-open',card.open);
  }
+},true);
+// 展开一步的记录：原地展开，不重画，焦点和滚动位置都不变。
+view.addEventListener('click',event=>{
+ const row=event.target.closest('.cot-r');
+ if(row&&!event.target.closest('[data-step-copy]')){
+  event.stopPropagation();
+  const box=row.closest('.cot-s'),open=row.getAttribute('aria-expanded')!=='true';
+  row.setAttribute('aria-expanded',String(open));box.classList.toggle('is-on',open);
+  const card=cardById(row.closest('.cot')?.querySelector('.cot-t')?.dataset.id);
+  const step=card?.steps?.find(x=>x.n===box.querySelector('.cot-n').textContent);
+  if(step)step.open=open;
+  return;
+ }
+ const copy=event.target.closest('[data-step-copy]');
+ if(!copy)return;
+ event.stopPropagation();
+ const text=copy.previousElementSibling.textContent;
+ navigator.clipboard?.writeText(text).then(()=>toast('已复制'),()=>toast('没有复制成功'));
 },true);
 // 只有本来就停在底部时才跟着新内容往下滚；往上翻看时不打断。
 let followEnd=true;

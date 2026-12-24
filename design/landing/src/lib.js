@@ -5,7 +5,7 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),span=(v,a,b)=>{const t=clamp(
 const onScroll=f=>{let q=0;const run=()=>{q=0;f(scrollY);};addEventListener('scroll',()=>{q||=requestAnimationFrame(run);},{passive:true});addEventListener('resize',run);run();};
 onScroll(y=>$('.nav').classList.toggle('on',y>24));
 // 认出电脑系统，主按钮直接给对应的安装包
-const FILES='https://github.com/OkraBing/duanyan-desktop-ui/releases/download/v1.2.1/Duanyan-v1.2.1-';
+const FILES='https://github.com/OkraBing/duanyan-desktop-ui/releases/download/v1.3.0/Duanyan-v1.3.0-';
 const PACK={arm:['mac-arm64.dmg','下载 Mac 版'],intel:['mac-x64.dmg','下载 Mac 版'],win:['win-x64.exe','下载 Windows 版']};
 async function detect(){
  const ua=navigator.userAgent,touch=navigator.maxTouchPoints>1;
@@ -33,3 +33,12 @@ $$('[role=tablist]').forEach(list=>{
  list.pick=pick;
  tabs.forEach((t,i)=>{t.onclick=()=>pick(i);t.onkeydown=e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(d){e.preventDefault();pick((i+d+tabs.length)%tabs.length,true);}};});
 });
+
+// 客户端把登录页开在浏览器里：只显示这一屏，点按钮用 duanyan:// 回到客户端。
+function showLogin(){
+ const on=location.hash==='#login',box=$('#login');
+ if(!box)return;
+ box.hidden=!on;document.body.dataset.view=on?'login':'';
+ if(on)scrollTo(0,0);
+}
+addEventListener('hashchange',showLogin);showLogin();
