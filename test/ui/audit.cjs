@@ -6,7 +6,7 @@ const arg=(k,d)=>(process.argv.find(a=>a.startsWith('--'+k+'='))||'').split('=')
 const root=path.join(__dirname,'../..'),app=pathToFileURL(path.join(arg('app',path.join(root,'dist/www')),'index.html')).href;
 const archive=n=>JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'archives',n+'.json.gz'))));
 const olds=fs.readdirSync(path.join(__dirname,'archives')).map(f=>f.replace('.json.gz',''));
-const datas=arg('data','new,edge,empty,many,fuzz1,fuzz2,fuzz3,'+olds.join()).split(','),widths=arg('width','840,1000,1280,1440,1920').split(',').map(Number),only=arg('page',''),shots=arg('shots','');
+const datas=arg('data','new,edge,empty,many,fuzz1,fuzz2,fuzz3,'+olds.join()).split(','),widths=arg('width','420,840,1000,1280,1440,1920').split(',').map(Number),only=arg('page',''),shots=arg('shots','');
 // 边界数据：缺字段的旧记录、各种执行状态、很长的名称、很多条、空条目
 function edge(){
  const k='dy_research_runs_v1',v=JSON.parse(localStorage[k]),p=Object.values(v.plans)[0],now=Date.now(),D=864e5,L='单细胞多组学与肿瘤免疫微环境长期跟踪课题第二阶段补充实验批次汇总';
@@ -56,7 +56,8 @@ const pages={
  '批次详情':()=>{const r=auditRuns(r=>r.batch&&r.entries.length>5)[0];if(!r)return false;auditGo('batch',r.batch)},'批量条目':()=>{const r=auditRuns(r=>r.batch&&!r.parent&&r.state==='部分成功')[0];if(!r)return false;auditGo('run',r.id)},
  '数据库':()=>go('data'),'专家':()=>{go('shelf');[...document.querySelectorAll('.skill-tabs button')].find(b=>b.innerText.trim()==='专家').click()},'插件':()=>{go('shelf');[...document.querySelectorAll('.skill-tabs button')].find(b=>b.innerText.trim()==='插件').click()},'技能':()=>{go('tools');[...document.querySelectorAll('#view button,#view [role=tab]')].find(b=>b.innerText.trim()==='技能')?.click()},'连接器':()=>{go('tools');[...document.querySelectorAll('#view button,#view [role=tab]')].find(b=>b.innerText.trim()==='连接器')?.click()},
  ...Object.fromEntries(['protein','darkvirome','sleep','resist'].map(k=>['专家详情-'+k,new Function("go('shelf');auditGo('expertDetail','"+k+"')")])),
- ...Object.fromEntries(['进行中','成功','失败'].map(k=>['工作台-'+k,new Function("go('researchdesk');auditGo('deskGroup','"+k+"')")])),
+ '工作台-搜索':()=>{go('researchdesk');if(!document.querySelector('[data-desk-query]'))auditGo('deskFind')},'工作台-更多菜单':()=>{go('researchdesk');const b=document.querySelector('.task-more-btn');if(!b)return false;b.click()},
+ ...Object.fromEntries(['进行中','已完成','需处理'].map(k=>['工作台-'+k,new Function("go('researchdesk');auditGo('deskGroup','"+k+"')")])),
  ...Object.fromEntries(['protein','darkvirome','vcell','resist','sleep','lit'].map(k=>['插件详情-'+k,new Function("go('tools');auditGo('toolDetail','"+k+"')")])),
  '系统设置':()=>go('settings'),'搜索':()=>{go('chat');gsOpen()},'新建定时任务':()=>{go('tasklist');auditGo('watchEdit','')},
  // 弹窗和菜单
@@ -84,7 +85,9 @@ const fixed=/^(专家|模型菜单|工具菜单|添加文件|账户|插件|技�
   const seed={edge:'('+edge+')()',empty:'('+empty+')()',many:'('+many+')()'}[d]||(/^fuzz/.test(d)?(d==='fuzz1'?'':'('+edge+')();')+'('+fuzz+')('+d.slice(4)+')':'');
   if(seed){await page.waitForFunction(()=>localStorage.dy_research_runs_v1);await page.evaluate(()=>localStorage.auditIds=JSON.stringify(SESSIONS.map(s=>s.id)));await page.addInitScript("if(!sessionStorage.e&&localStorage.dy_research_runs_v1){sessionStorage.e=1;"+seed+"}");await page.evaluate(()=>{for(const k of ['keepNow','save'])try{eval(k)()}catch{}});for(let i=0;i<4;i++){await page.reload();await page.waitForTimeout(1100);if(await page.evaluate(()=>sessionStorage.e))break}}
   for(const [name,open] of Object.entries(pages)){
-   if(only&&!name.includes(only)||d!=='new'&&fixed.test(name))continue;now=name;
+   if(only&&!name.includes(only)||d!=='new'&&fixed.test(name))continue;
+   // 手机宽度只有在线预览会用到，先查工作台和任务列表
+   if(w<600&&!/^(工作台|批量任务)/.test(name))continue;now=name;
    try{
     if(await page.evaluate('(('+open+')())')===false)continue;
     await page.waitForTimeout(name.startsWith('步骤和文件')?420:140);count++;
